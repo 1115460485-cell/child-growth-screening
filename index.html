@@ -2,9 +2,9 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>儿童瘦小与营养风险筛查 V4</title>
+<title>儿童瘦小与营养风险筛查 V5</title>
 <style>
 *{box-sizing:border-box} body{margin:0;background:#f4f6f9;color:#18202b;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
 .wrap{max-width:660px;margin:auto;padding:14px 12px 42px} .card{background:#fff;border-radius:18px;padding:18px;margin-bottom:13px;box-shadow:0 5px 18px rgba(28,39,57,.07)}
@@ -24,12 +24,25 @@ button{width:100%;border:0;border-radius:12px;padding:14px;font-size:16px;font-w
 .action{border-left:4px solid #172033;background:#f7f9fc;border-radius:10px;padding:12px 12px 12px 14px;margin:8px 0;font-size:14px;line-height:1.7}
 details{margin-top:12px} summary{font-weight:800;cursor:pointer} .source{font-size:12.5px;color:#576071;line-height:1.7;margin-top:8px}
 @media(max-width:440px){.grid,.two,.checks{grid-template-columns:1fr}}
-.history {border-block:1px solid #dbe5e8;padding:12px 0;color:#214b53}
+.history{border:1px solid #a4d0d1;border-radius:14px;padding:14px;margin-top:16px;background:#eaf6f5;color:#164b52}
+.history summary{display:flex;gap:8px;align-items:flex-start;list-style:none}
+.history summary::-webkit-details-marker{display:none}
+.history summary::after{content:'＋';margin-left:auto;font-size:19px;line-height:1}
+.history[open] summary::after{content:'−'}
+.history-tag{border:1px solid #9bc6c8;border-radius:12px;font-size:11px;padding:1px 7px;white-space:nowrap}
+.history-hint{display:block;margin:6px 0 0;font-size:13px;line-height:1.5;font-weight:400;color:#365c62}
 .history fieldset{min-width:0;border:1px solid #dbe5e8;border-radius:12px;margin:12px 0 0;padding:10px}
 .history legend{padding:0 5px;font-size:13px;font-weight:750}
 .chart-panel{background:#f6fafb;border:1px solid #dbe5e8;border-radius:12px;padding:10px;margin:10px 0}
 .chart-panel h3{margin:0 0 4px}
-.chart-panel canvas{display:block;width:100%;height:124px}
+.chart-panel canvas{display:block;width:100%;height:220px}
+.chart-note{margin:6px 0 0;color:#53636b;font-size:12px;line-height:1.5}
+.chart-note.attention{color:#8a3615;font-weight:700}
+.percentile-flags{margin:0 0 12px}
+.percentile-flags p{margin:4px 0}
+.chart-table td{vertical-align:top}
+.chart-table td small{display:block;color:#4c6268}
+.chart-table td:first-child{white-space:nowrap}
 .chart-table{width:100%;font-size:13px;text-align:left;border-collapse:collapse;font-variant-numeric:tabular-nums}
 .chart-table th,.chart-table td{padding:8px 3px;border-bottom:1px solid #dbe5e8}
 .chart-table th{font-size:12px;color:#4c6268}
@@ -57,7 +70,7 @@ details{margin-top:12px} summary{font-weight:800;cursor:pointer} .source{font-si
 <div class="small" style="margin-top:9px">2岁以下优先使用卧位身长；2岁及以上使用站立身高。最好使用当天实测值，不建议凭家长回忆。</div>
 
 <details class="history" id="historyInput">
-<summary>补填以往的身高和体重（选填）</summary>
+<summary><span><span>看生长趋势 · 补填以前的身高和体重</span><span class="history-hint">翻开体检本，补填 1–2 次记录，看看孩子在同龄人中的位置怎么变。</span></span><span class="history-tag">选填</span></summary>
 <p class="small">照着体检本或门诊记录填写。每次记录填齐日期、身高和体重。填一次可看两点变化，填两次可看三点变化。</p>
 <fieldset><legend>历史记录 1</legend><div class="grid">
 <div><label for="historyDate1">测量日期</label><input id="historyDate1" type="date"></div>
@@ -108,16 +121,17 @@ details{margin-top:12px} summary{font-weight:800;cursor:pointer} .source{font-si
 </div>
 
 <div id="risk" class="alert">—</div>
+<div class="advice percentile-flags" id="percentileFlags"></div>
 
 <section id="growthHistory" class="section" hidden>
-<h2>身高与体重变化</h2>
-<div class="small" id="growthSummary"></div>
-<div class="chart-panel"><h3>身长 / 身高（cm）</h3><canvas id="heightChart" aria-hidden="true"></canvas></div>
-<div class="chart-panel"><h3>体重（kg）</h3><canvas id="weightChart" aria-hidden="true"></canvas></div>
-<table class="chart-table" aria-label="曲线实测数据">
-<thead><tr><th scope="col">测量日期</th><th scope="col">身长/身高（cm）</th><th scope="col">体重（kg）</th></tr></thead>
+<h2>身高与体重百分位趋势</h2>
+<p class="small" id="growthSummary"></p>
+<div class="chart-panel"><h3>身长 / 身高百分位</h3><canvas id="heightChart" aria-hidden="true"></canvas><p class="chart-note" id="heightTrend"></p></div>
+<div class="chart-panel"><h3>体重百分位</h3><canvas id="weightChart" aria-hidden="true"></canvas><p class="chart-note" id="weightPercentileTrend"></p></div>
+<table class="chart-table" aria-label="各次测量对应的同龄百分位">
+<thead><tr><th scope="col">测量日 · 年龄</th><th scope="col">身长 / 身高</th><th scope="col">体重</th></tr></thead>
 <tbody id="growthRows"></tbody></table>
-<p class="small">点为填写的测量值，点间距离按实际相隔天数绘制。比较时请注意测量方法是否一致，特别是从卧位身长改用站立身高时。</p>
+<p class="small">各点按当时月龄和性别查表。表间估计值标「约」，箭头表示超出表端。换参考表或从卧位身长换成站立身高时，该段留空不连线。请用同一测量方法复核下降趋势。</p>
 </section>
 
 <div class="section">
@@ -136,8 +150,9 @@ details{margin-top:12px} summary{font-weight:800;cursor:pointer} .source{font-si
 </section>
 
 <section class="section" id="nutritionSupport">
-<h2>什么时候需要考虑营养配方？</h2>
+<h2>膳食与营养配方建议</h2>
 <div class="advice" id="nutritionSignal"></div>
+<p class="small" id="foodSignal"></p>
 <p class="small">当孩子吃得少，或有影响进食和吸收的疾病，而日常饮食调整仍难以满足需要时，合适的全营养配方可以在孩子能接受的饮用量内提供能量、蛋白质等营养。请由医生或临床营养专业人员评估是否需要、用哪类、用多少，以及何时复查。</p>
 <details>
 <summary>给医生看的配方资料</summary>
@@ -161,20 +176,20 @@ details{margin-top:12px} summary{font-weight:800;cursor:pointer} .source{font-si
 <details>
 <summary>专业依据与边界说明</summary>
 <div class="source">
-<p>1 至未满 7 岁使用 <a href="https://www.nhc.gov.cn/wjw/c100179/202211/5522cdcd113a4c3a89e0acf318818460/files/1733125082501_81468.pdf">WS/T 423—2022</a> 附录 A 原表。按已满月龄所在的表列年龄档比较，显示百分位区间。</p>
+<p>1 至未满 7 岁使用 <a href="https://www.nhc.gov.cn/wjw/c100179/202211/5522cdcd113a4c3a89e0acf318818460/files/1733125082501_81468.pdf">WS/T 423—2022</a> 附录 A 原表。1 岁前的历史点使用原表整月龄。1–6 岁按原表相邻年龄点作线性估计；24 月龄前和 81～83 月龄选用所在年龄档。</p>
 <p>每日奶类参考量见 <a href="https://bch-syfy.cn/Html/News/Articles/7669.html">北京市顺义区妇幼保健院的婴幼儿喂养指南解读</a> 和 <a href="https://www.nhc.gov.cn/wjw/c100378/202301/7faed9993c9b45aea158c5335346f282/files/1732844467736_68919.pdf#page=7">国家卫生健康委《儿童青少年生长迟缓食养指南》</a>。</p>
-<p>7 岁起，消瘦界值使用 <a href="https://www.nhc.gov.cn/ewebeditor/uploadfile/2014/07/20140704142652587.pdf">WS/T 456—2014</a> 附录 B 半岁年龄组，身高等级使用 <a href="https://www.nhc.gov.cn/ewebeditor/uploadfile/2018/07/20180705095132166.pdf">WS/T 612—2018</a> 附录 A 周岁组。年龄别体重仅作 <a href="https://www.who.int/tools/growth-reference-data-for-5to19-years/indicators/weight-for-age-5to10-years">WHO 2007 参考</a>，覆盖至 120 月龄。</p>
+<p>7 岁起，消瘦界值使用 <a href="https://www.nhc.gov.cn/ewebeditor/uploadfile/2014/07/20140704142652587.pdf">WS/T 456—2014</a> 附录 B 半岁年龄组，身高等级使用 <a href="https://www.nhc.gov.cn/ewebeditor/uploadfile/2018/07/20180705095132166.pdf">WS/T 612—2018</a> 附录 A 周岁组。7 岁起，百分位采用 WHO 2007 <a href="https://www.who.int/toolkits/growth-reference-data-for-5to19-years/indicators/height-for-age">年龄别身高</a>和<a href="https://www.who.int/tools/growth-reference-data-for-5to19-years/indicators/weight-for-age-5to10-years">年龄别体重</a>月龄表。WHO 体重表到 120 月龄，之后不外推。WHO 表未直接列出 P10，本页按官方 LMS 参数计算，保留一位小数；其余百分位界值取发布表。</p>
 <p>饮食建议参照 <a href="https://www.nhc.gov.cn/sps/c100088/202301/f01895a06c5349ef999f25da833c166d/files/1732844467736_68919.pdf">儿童青少年生长迟缓食养指南</a>。特医食品使用参照 <a href="https://www.nhc.gov.cn/bgt/c100275cn/202611/e51b4299a4db450981b247ab5371a7ec/files/2026%E5%B9%B4%E5%9B%BD%E5%AE%B6%E5%8D%AB%E7%94%9F%E5%81%A5%E5%BA%B7%E5%A7%94%E5%91%98%E4%BC%9A%E5%85%AC%E6%8A%A5%E7%AC%AC8%E6%9C%9F.pdf#page=16">国家卫生健康委、市场监管总局指导意见</a>。</p>
+<p>P3、P10、P25 用于本页分档提醒，P10、P25 及趋势变化提示用于随访。处于低百分位的原因需结合 BMI、饮食、症状和生长速度进一步评估。</p>
 <p>所有填写内容和图表均在本机浏览器内处理。页面不上传或保存填报记录，只有主动点击复制才会将摘要写入剪贴板。</p>
 </div>
 </details>
 </div>
 </div>
 
+<script src="growth-reference.js"></script>
 <script>
 'use strict';
-const D = {"p7":[3,10,25,50,75,90,97],"pwho":[1,3,5,15,25,50,75,85,95,97,99],"male_w":{"12":[8.3,8.8,9.4,10.1,10.8,11.5,12.3],"13":[8.4,9,9.6,10.3,11,11.7,12.5],"14":[8.6,9.2,9.7,10.5,11.2,12,12.8],"15":[8.8,9.3,9.9,10.7,11.4,12.2,13],"16":[9,9.5,10.1,10.9,11.7,12.4,13.3],"17":[9.1,9.7,10.3,11.1,11.9,12.7,13.5],"18":[9.3,9.9,10.5,11.3,12.1,12.9,13.8],"19":[9.5,10.1,10.7,11.5,12.3,13.2,14],"20":[9.7,10.3,10.9,11.7,12.6,13.4,14.3],"21":[9.8,10.5,11.1,11.9,12.8,13.7,14.6],"22":[10,10.6,11.3,12.2,13,13.9,14.8],"23":[10.2,10.8,11.5,12.4,13.3,14.2,15.1],"24":[10.4,11,11.7,12.6,13.5,14.4,15.4],"27":[10.8,11.5,12.2,13.1,14.1,15.1,16.1],"30":[11.2,12,12.7,13.7,14.7,15.7,16.7],"33":[11.6,12.4,13.2,14.2,15.2,16.3,17.4],"36":[12,12.8,13.6,14.6,15.8,16.9,18],"39":[12.4,13.2,14.1,15.2,16.3,17.5,18.7],"42":[12.8,13.7,14.6,15.7,16.9,18.1,19.4],"45":[13.2,14.1,15.1,16.2,17.5,18.7,20.1],"48":[13.6,14.5,15.5,16.7,18.1,19.4,20.8],"51":[14,15,16,17.3,18.7,20.1,21.6],"54":[14.5,15.4,16.5,17.9,19.3,20.8,22.4],"57":[14.9,15.9,17.1,18.4,20,21.6,23.3],"60":[15.3,16.4,17.6,19.1,20.7,22.4,24.2],"63":[15.8,16.9,18.1,19.7,21.4,23.2,25.1],"66":[16.2,17.4,18.7,20.3,22.2,24,26],"69":[16.6,17.9,19.3,21,22.9,24.8,27],"72":[17.1,18.3,19.8,21.6,23.6,25.7,27.9],"75":[17.5,18.8,20.3,22.2,24.3,26.5,28.9],"78":[17.8,19.2,20.8,22.8,25,27.3,29.8],"81":[18.2,19.7,21.3,23.4,25.7,28,30.6]},"female_w":{"12":[7.7,8.2,8.8,9.4,10.1,10.9,11.6],"13":[7.9,8.4,9,9.6,10.4,11.1,11.9],"14":[8.1,8.6,9.2,9.8,10.6,11.3,12.2],"15":[8.3,8.8,9.3,10,10.8,11.6,12.4],"16":[8.4,9,9.5,10.3,11,11.8,12.7],"17":[8.6,9.1,9.7,10.5,11.3,12.1,12.9],"18":[8.8,9.3,9.9,10.7,11.5,12.3,13.2],"19":[9,9.5,10.1,10.9,11.7,12.6,13.5],"20":[9.1,9.7,10.3,11.1,12,12.8,13.8],"21":[9.3,9.9,10.5,11.3,12.2,13.1,14],"22":[9.5,10.1,10.7,11.5,12.4,13.3,14.3],"23":[9.7,10.3,10.9,11.7,12.6,13.6,14.6],"24":[9.8,10.4,11.1,11.9,12.9,13.8,14.8],"27":[10.3,10.9,11.6,12.5,13.5,14.4,15.5],"30":[10.7,11.4,12.1,13,14.1,15.1,16.2],"33":[11.1,11.8,12.6,13.6,14.6,15.7,16.9],"36":[11.5,12.3,13.1,14.1,15.3,16.4,17.7],"39":[12,12.7,13.6,14.7,15.9,17.1,18.4],"42":[12.4,13.2,14.1,15.2,16.4,17.7,19.1],"45":[12.8,13.6,14.5,15.7,17,18.3,19.8],"48":[13.1,14,15,16.2,17.6,18.9,20.5],"51":[13.5,14.4,15.4,16.7,18.1,19.6,21.1],"54":[13.9,14.8,15.9,17.2,18.7,20.2,21.9],"57":[14.3,15.3,16.4,17.8,19.3,20.9,22.6],"60":[14.7,15.8,16.9,18.4,20,21.6,23.4],"63":[15.1,16.2,17.5,19,20.7,22.4,24.3],"66":[15.5,16.7,18,19.6,21.4,23.2,25.1],"69":[15.9,17.1,18.5,20.2,22,23.9,26],"72":[16.3,17.6,19,20.7,22.7,24.7,26.8],"75":[16.7,18,19.5,21.3,23.3,25.4,27.6],"78":[17,18.4,19.9,21.8,24,26.1,28.5],"81":[17.4,18.8,20.4,22.4,24.6,26.8,29.3]},"male_bmi":{"12":[14.9,15.5,16.3,17.1,18.1,19.1,20.1],"13":[14.8,15.4,16.1,17,17.9,18.9,19.9],"14":[14.7,15.3,16,16.8,17.8,18.7,19.7],"15":[14.6,15.2,15.9,16.7,17.6,18.5,19.5],"16":[14.5,15.1,15.8,16.6,17.5,18.4,19.4],"17":[14.4,15,15.7,16.5,17.4,18.3,19.2],"18":[14.3,14.9,15.6,16.4,17.2,18.1,19.1],"19":[14.2,14.8,15.5,16.3,17.1,18,19],"20":[14.2,14.8,15.4,16.2,17,17.9,18.9],"21":[14.1,14.7,15.3,16.1,17,17.8,18.8],"22":[14,14.6,15.2,16,16.9,17.7,18.7],"23":[14,14.6,15.2,15.9,16.8,17.6,18.6],"24":[14.1,14.7,15.3,16.1,17,17.9,18.8],"27":[14,14.5,15.2,15.9,16.8,17.6,18.6],"30":[13.9,14.4,15,15.8,16.6,17.4,18.4],"33":[13.7,14.3,14.9,15.6,16.5,17.3,18.2],"36":[13.7,14.2,14.8,15.5,16.3,17.2,18.1],"39":[13.6,14.1,14.7,15.4,16.3,17.1,18],"42":[13.5,14.1,14.7,15.4,16.2,17,17.9],"45":[13.5,14,14.6,15.3,16.2,17,17.9],"48":[13.4,14,14.6,15.3,16.1,17,17.9],"51":[13.4,13.9,14.5,15.3,16.1,17,17.9],"54":[13.4,13.9,14.5,15.3,16.1,17,18],"57":[13.3,13.9,14.5,15.3,16.1,17.1,18.1],"60":[13.3,13.8,14.5,15.3,16.2,17.1,18.2],"63":[13.2,13.8,14.5,15.3,16.2,17.2,18.3],"66":[13.2,13.8,14.5,15.3,16.3,17.3,18.5],"69":[13.2,13.8,14.5,15.3,16.3,17.4,18.6],"72":[13.2,13.8,14.5,15.4,16.4,17.5,18.8],"75":[13.1,13.8,14.5,15.4,16.5,17.6,19],"78":[13.1,13.8,14.5,15.4,16.5,17.7,19.2],"81":[13.1,13.7,14.5,15.4,16.6,17.8,19.4]},"female_bmi":{"12":[14.5,15.1,15.8,16.7,17.6,18.5,19.6],"13":[14.4,15,15.7,16.5,17.4,18.4,19.4],"14":[14.3,14.9,15.6,16.4,17.3,18.2,19.2],"15":[14.2,14.8,15.5,16.3,17.2,18.1,19],"16":[14.1,14.7,15.4,16.2,17,17.9,18.9],"17":[14,14.6,15.3,16,16.9,17.8,18.7],"18":[14,14.5,15.2,15.9,16.8,17.7,18.6],"19":[13.9,14.5,15.1,15.9,16.7,17.6,18.5],"20":[13.8,14.4,15,15.8,16.6,17.5,18.4],"21":[13.8,14.3,14.9,15.7,16.5,17.4,18.3],"22":[13.7,14.3,14.9,15.6,16.5,17.3,18.2],"23":[13.7,14.2,14.8,15.6,16.4,17.2,18.1],"24":[13.8,14.4,15,15.8,16.6,17.4,18.4],"27":[13.7,14.2,14.8,15.6,16.4,17.3,18.2],"30":[13.6,14.1,14.7,15.5,16.3,17.1,18],"33":[13.5,14,14.6,15.4,16.2,17,17.9],"36":[13.4,13.9,14.5,15.3,16.1,16.9,17.9],"39":[13.3,13.9,14.5,15.2,16.1,16.9,17.8],"42":[13.3,13.8,14.4,15.2,16,16.9,17.8],"45":[13.2,13.7,14.4,15.1,16,16.8,17.8],"48":[13.1,13.7,14.3,15.1,15.9,16.8,17.8],"51":[13.1,13.6,14.3,15,15.9,16.8,17.8],"54":[13,13.6,14.2,15,15.9,16.8,17.9],"57":[13,13.6,14.2,15,15.9,16.8,17.9],"60":[13,13.5,14.2,15,15.9,16.9,18],"63":[12.9,13.5,14.2,15,15.9,16.9,18],"66":[12.9,13.5,14.2,15,16,17,18.1],"69":[12.9,13.5,14.2,15,16,17,18.2],"72":[12.9,13.5,14.1,15,16,17.1,18.3],"75":[12.8,13.5,14.1,15,16,17.1,18.4],"78":[12.8,13.4,14.1,15,16.1,17.2,18.4],"81":[12.8,13.4,14.1,15,16.1,17.2,18.5]},"male_h":{"12":[71.7,73.3,74.9,76.7,78.5,80.1,81.6],"13":[72.8,74.4,76,77.8,79.6,81.2,82.8],"14":[73.8,75.4,77.1,78.9,80.7,82.4,84],"15":[74.8,76.5,78.1,80,81.8,83.5,85.1],"16":[75.8,77.5,79.2,81,82.9,84.6,86.3],"17":[76.8,78.5,80.2,82.1,84,85.7,87.4],"18":[77.7,79.4,81.2,83.1,85,86.8,88.5],"19":[78.6,80.4,82.1,84.1,86.1,87.8,89.6],"20":[79.6,81.3,83.1,85.1,87.1,88.9,90.6],"21":[80.5,82.3,84.1,86.1,88.1,89.9,91.7],"22":[81.4,83.2,85,87,89.1,90.9,92.7],"23":[82.2,84.1,85.9,88,90,91.9,93.7],"24":[82.4,84.2,86.1,88.2,90.3,92.2,94],"27":[84.8,86.7,88.6,90.8,93,94.9,96.8],"30":[87,88.9,91,93.2,95.4,97.4,99.4],"33":[89,91,93.1,95.4,97.7,99.8,101.8],"36":[90.9,93,95.1,97.5,99.9,102,104.1],"39":[92.7,94.8,97,99.5,101.9,104.1,106.2],"42":[94.4,96.6,98.8,101.3,103.8,106.1,108.3],"45":[96,98.3,100.6,103.1,105.7,108,110.2],"48":[97.6,99.9,102.3,104.9,107.5,109.8,112.2],"51":[99.2,101.6,104,106.6,109.3,111.7,114.1],"54":[100.8,103.2,105.7,108.4,111.1,113.6,116],"57":[102.4,104.9,107.4,110.2,113,115.5,117.9],"60":[104.1,106.6,109.1,112,114.8,117.4,119.9],"63":[105.7,108.2,110.9,113.7,116.6,119.2,121.8],"66":[107.2,109.9,112.5,115.5,118.4,121.1,123.7],"69":[108.8,111.4,114.1,117.1,120.2,122.9,125.5],"72":[110.3,113,115.7,118.8,121.9,124.6,127.3],"75":[111.7,114.5,117.3,120.4,123.5,126.3,129.1],"78":[113.1,116,118.8,122,125.2,128,130.8],"81":[114.5,117.4,120.3,123.5,126.7,129.6,132.5]},"female_h":{"12":[70.4,71.9,73.5,75.2,77,78.6,80.1],"13":[71.4,73,74.6,76.4,78.2,79.8,81.4],"14":[72.5,74.1,75.7,77.5,79.3,81,82.6],"15":[73.5,75.2,76.8,78.6,80.5,82.1,83.8],"16":[74.6,76.2,77.9,79.7,81.6,83.3,84.9],"17":[75.5,77.2,78.9,80.8,82.7,84.4,86.1],"18":[76.5,78.2,79.9,81.9,83.8,85.5,87.2],"19":[77.5,79.2,80.9,82.9,84.8,86.6,88.3],"20":[78.4,80.2,81.9,83.9,85.9,87.6,89.4],"21":[79.3,81.1,82.9,84.9,86.9,88.7,90.4],"22":[80.2,82,83.8,85.8,87.9,89.7,91.5],"23":[81.1,82.9,84.7,86.8,88.8,90.7,92.5],"24":[81.2,83,84.9,87,89.1,90.9,92.8],"27":[83.6,85.5,87.4,89.5,91.7,93.6,95.5],"30":[85.7,87.7,89.7,91.9,94.1,96.1,98.1],"33":[87.7,89.8,91.8,94.1,96.4,98.4,100.5],"36":[89.7,91.8,93.9,96.2,98.5,100.7,102.7],"39":[91.5,93.6,95.8,98.2,100.6,102.8,104.9],"42":[93.2,95.4,97.6,100.1,102.5,104.8,106.9],"45":[94.9,97.1,99.4,101.9,104.4,106.7,108.9],"48":[96.5,98.8,101.1,103.7,106.3,108.6,110.9],"51":[98.1,100.4,102.8,105.4,108.1,110.4,112.8],"54":[99.7,102.1,104.5,107.2,109.9,112.3,114.7],"57":[101.3,103.8,106.2,109,111.8,114.2,116.7],"60":[103,105.5,108,110.8,113.6,116.1,118.6],"63":[104.6,107.1,109.7,112.6,115.4,118,120.6],"66":[106.1,108.7,111.3,114.3,117.2,119.8,122.4],"69":[107.6,110.3,112.9,115.9,118.9,121.6,124.2],"72":[109,111.7,114.5,117.5,120.6,123.3,126],"75":[110.4,113.2,116,119.1,122.2,124.9,127.7],"78":[111.8,114.6,117.4,120.6,123.7,126.6,129.4],"81":[113.2,116,118.9,122.1,125.3,128.2,131]},"male_w_7_10":{"84":[17,17.9,18.4,19.9,20.9,22.9,25.2,26.5,29.1,30.1,32.3],"85":[17.1,18.1,18.6,20.1,21.1,23.1,25.4,26.8,29.3,30.4,32.7],"86":[17.3,18.2,18.8,20.3,21.3,23.3,25.6,27,29.6,30.7,33],"87":[17.4,18.4,18.9,20.5,21.5,23.5,25.9,27.3,29.9,31.1,33.4],"88":[17.6,18.5,19.1,20.6,21.6,23.7,26.1,27.5,30.2,31.4,33.7],"89":[17.7,18.7,19.2,20.8,21.8,23.9,26.4,27.8,30.5,31.7,34.1],"90":[17.8,18.8,19.4,21,22,24.1,26.6,28.1,30.8,32,34.4],"91":[18,19,19.6,21.2,22.2,24.3,26.8,28.3,31.1,32.3,34.8],"92":[18.1,19.1,19.7,21.3,22.4,24.6,27.1,28.6,31.4,32.7,35.2],"93":[18.3,19.3,19.9,21.5,22.6,24.8,27.3,28.9,31.8,33,35.6],"94":[18.4,19.5,20,21.7,22.8,25,27.6,29.1,32.1,33.3,36],"95":[18.6,19.6,20.2,21.9,22.9,25.2,27.8,29.4,32.4,33.7,36.3],"96":[18.7,19.8,20.4,22,23.1,25.4,28.1,29.7,32.7,34,36.7],"97":[18.9,19.9,20.5,22.2,23.3,25.6,28.3,30,33.1,34.4,37.1],"98":[19,20.1,20.7,22.4,23.5,25.9,28.6,30.2,33.4,34.7,37.6],"99":[19.1,20.2,20.8,22.6,23.7,26.1,28.8,30.5,33.7,35.1,38],"100":[19.3,20.4,21,22.7,23.9,26.3,29.1,30.8,34.1,35.5,38.4],"101":[19.4,20.5,21.2,22.9,24.1,26.5,29.4,31.1,34.4,35.8,38.8],"102":[19.6,20.7,21.3,23.1,24.3,26.7,29.6,31.4,34.7,36.2,39.2],"103":[19.7,20.8,21.5,23.3,24.5,27,29.9,31.7,35.1,36.6,39.7],"104":[19.8,21,21.6,23.5,24.7,27.2,30.2,32,35.5,37,40.1],"105":[20,21.1,21.8,23.6,24.9,27.4,30.4,32.3,35.8,37.4,40.6],"106":[20.1,21.3,22,23.8,25,27.6,30.7,32.6,36.2,37.8,41],"107":[20.3,21.4,22.1,24,25.2,27.9,31,32.9,36.6,38.2,41.5],"108":[20.4,21.6,22.3,24.2,25.4,28.1,31.3,33.2,36.9,38.6,42],"109":[20.6,21.8,22.4,24.4,25.6,28.3,31.5,33.5,37.3,39,42.5],"110":[20.7,21.9,22.6,24.6,25.9,28.6,31.8,33.8,37.7,39.4,43],"111":[20.9,22.1,22.8,24.7,26.1,28.8,32.1,34.2,38.1,39.8,43.5],"112":[21,22.2,22.9,24.9,26.3,29.1,32.4,34.5,38.5,40.3,44],"113":[21.1,22.4,23.1,25.1,26.5,29.3,32.7,34.8,38.9,40.7,44.5],"114":[21.3,22.6,23.3,25.3,26.7,29.6,33,35.2,39.3,41.1,45],"115":[21.5,22.7,23.5,25.5,26.9,29.8,33.3,35.5,39.7,41.6,45.5],"116":[21.6,22.9,23.6,25.7,27.1,30.1,33.6,35.8,40.1,42,46.1],"117":[21.8,23.1,23.8,25.9,27.3,30.4,34,36.2,40.6,42.5,46.6],"118":[21.9,23.2,24,26.1,27.6,30.6,34.3,36.6,41,43,47.2],"119":[22.1,23.4,24.2,26.3,27.8,30.9,34.6,36.9,41.4,43.5,47.7],"120":[22.2,23.6,24.4,26.6,28,31.2,34.9,37.3,41.9,43.9,48.3]},"female_w_7_10":{"84":[16.1,17,17.6,19.2,20.2,22.4,24.9,26.5,29.5,30.8,33.5],"85":[16.2,17.2,17.8,19.3,20.4,22.6,25.2,26.7,29.8,31.1,33.8],"86":[16.3,17.3,17.9,19.5,20.6,22.8,25.4,27,30.1,31.4,34.2],"87":[16.5,17.5,18.1,19.7,20.7,23,25.6,27.3,30.4,31.7,34.6],"88":[16.6,17.6,18.2,19.8,20.9,23.2,25.9,27.5,30.7,32.1,34.9],"89":[16.7,17.8,18.4,20,21.1,23.4,26.1,27.8,31,32.4,35.3],"90":[16.9,17.9,18.5,20.2,21.3,23.6,26.4,28.1,31.3,32.8,35.7],"91":[17,18.1,18.7,20.4,21.5,23.9,26.7,28.4,31.7,33.1,36.1],"92":[17.2,18.2,18.8,20.6,21.7,24.1,26.9,28.7,32,33.5,36.5],"93":[17.3,18.4,19,20.7,21.9,24.3,27.2,28.9,32.3,33.8,36.9],"94":[17.5,18.6,19.2,20.9,22.1,24.5,27.5,29.2,32.7,34.2,37.4],"95":[17.6,18.7,19.4,21.1,22.3,24.8,27.7,29.5,33,34.6,37.8],"96":[17.8,18.9,19.5,21.3,22.5,25,28,29.8,33.4,34.9,38.2],"97":[17.9,19.1,19.7,21.5,22.7,25.3,28.3,30.2,33.8,35.3,38.6],"98":[18.1,19.2,19.9,21.7,22.9,25.5,28.6,30.5,34.1,35.7,39.1],"99":[18.3,19.4,20.1,21.9,23.2,25.8,28.9,30.8,34.5,36.1,39.5],"100":[18.4,19.6,20.3,22.1,23.4,26,29.2,31.1,34.9,36.5,40],"101":[18.6,19.8,20.4,22.3,23.6,26.3,29.5,31.4,35.3,36.9,40.5],"102":[18.8,20,20.6,22.6,23.8,26.6,29.8,31.8,35.7,37.4,40.9],"103":[18.9,20.1,20.8,22.8,24.1,26.8,30.1,32.1,36,37.8,41.4],"104":[19.1,20.3,21,23,24.3,27.1,30.4,32.5,36.4,38.2,41.9],"105":[19.3,20.5,21.2,23.2,24.5,27.4,30.7,32.8,36.9,38.6,42.4],"106":[19.5,20.7,21.4,23.4,24.8,27.6,31,33.2,37.3,39.1,42.9],"107":[19.7,20.9,21.6,23.7,25,27.9,31.4,33.5,37.7,39.5,43.4],"108":[19.8,21.1,21.8,23.9,25.3,28.2,31.7,33.9,38.1,40,43.9],"109":[20,21.3,22,24.1,25.5,28.5,32,34.2,38.5,40.4,44.4],"110":[20.2,21.5,22.3,24.4,25.8,28.8,32.4,34.6,38.9,40.9,44.9],"111":[20.4,21.7,22.5,24.6,26,29.1,32.7,35,39.4,41.3,45.5],"112":[20.6,21.9,22.7,24.8,26.3,29.4,33.1,35.3,39.8,41.8,46],"113":[20.8,22.1,22.9,25.1,26.6,29.7,33.4,35.7,40.3,42.3,46.5],"114":[21,22.3,23.1,25.3,26.8,30,33.8,36.1,40.7,42.7,47.1],"115":[21.2,22.6,23.3,25.6,27.1,30.3,34.1,36.5,41.1,43.2,47.6],"116":[21.4,22.8,23.6,25.8,27.4,30.6,34.5,36.9,41.6,43.7,48.1],"117":[21.6,23,23.8,26.1,27.6,30.9,34.8,37.3,42.1,44.2,48.7],"118":[21.8,23.2,24,26.3,27.9,31.2,35.2,37.7,42.5,44.7,49.3],"119":[22,23.4,24.3,26.6,28.2,31.5,35.6,38.1,43,45.2,49.8],"120":[22.2,23.7,24.5,26.9,28.5,31.9,35.9,38.5,43.5,45.7,50.4]},"male_h_7_10":{"7":[113.51,119.49,131.47,137.46],"8":[118.35,124.53,136.9,143.08],"9":[122.74,129.27,142.35,148.88],"10":[126.79,133.77,147.75,154.74]},"female_h_7_10":{"7":[112.29,118.21,130.05,135.97],"8":[116.83,123.09,135.59,141.84],"9":[121.31,128.11,141.71,148.51],"10":[126.38,133.78,148.57,155.97]},"thin":{"6.0":[13.2,13.4,12.8,13.1],"6.5":[13.4,13.8,12.9,13.3],"7.0":[13.5,13.9,13,13.4],"7.5":[13.5,13.9,13,13.5],"8.0":[13.6,14,13.1,13.6],"8.5":[13.6,14,13.1,13.7],"9.0":[13.7,14.1,13.2,13.8],"9.5":[13.8,14.2,13.2,13.9],"10.0":[13.9,14.4,13.3,14],"10.5":[14,14.6,13.4,14.1]}};
-
 const field = id => document.getElementById(id);
 const value = id => field(id).value;
 const show = (id, text) => { field(id).textContent = text; };
@@ -216,21 +231,79 @@ function percentileBand(measurement, cuts, percentiles) {
   return 'P' + percentiles[upper - 1] + '～P' + percentiles[upper];
 }
 
+
+function referenceRow(table, months) {
+  const lower = ageRow(table, months);
+  if (months < 24 || months >= 81 || table[months]) return lower;
+  const next = Object.keys(table).map(Number).find(age => age > months);
+  const fraction = (months - (next - 3)) / 3;
+  return lower.map((cut, i) => cut + fraction * (table[next][i] - cut));
+}
+
+const metricLabels = { height: '身长/身高', weight: '体重' };
+
+function percentilePoint(sex, months, key, measurement) {
+  const prefix = sex === 'm' ? 'male' : 'female';
+  const usingWHO = months >= 84;
+  const percentiles = usingWHO ? D.pwho : D.p7;
+  const cuts = usingWHO ?
+    D[prefix + (key === 'height' ? '_who_h' : '_w_7_10')][months] :
+    referenceRow(D[prefix + (key === 'height' ? '_h' : '_w')], months);
+  const source = usingWHO ? 'WHO 2007' : 'WS/T 423';
+  if (!cuts) return { label: '暂无参考', position: null, tier: null, source };
+  const upper = cuts.findIndex(cut => measurement <= cut + 1e-9);
+  const tier = [3, 10, 25].find(p => measurement < cuts[percentiles.indexOf(p)] - 1e-9) ?? 0;
+  if (upper < 0) return { label: '＞P' + percentiles.at(-1), position: percentiles.at(-1), tier, source, tail: 1 };
+  if (Math.abs(measurement - cuts[upper]) < 1e-9) {
+    return { label: 'P' + percentiles[upper], position: percentiles[upper], tier, source };
+  }
+  if (upper === 0) return { label: '＜P' + percentiles[0], position: percentiles[0], tier, source, tail: -1 };
+  const fraction = (measurement - cuts[upper - 1]) / (cuts[upper] - cuts[upper - 1]);
+  const position = percentiles[upper - 1] + fraction * (percentiles[upper] - percentiles[upper - 1]);
+  const rounded = Math.round(position * 10) / 10;
+  return { label: rounded === percentiles[upper] ? '＜P' + rounded : '约 P' + rounded, position, tier, source };
+}
+
+function comparable(first, last, key) {
+  return first[key + 'Pct'].source === last[key + 'Pct'].source &&
+    (key !== 'height' || (first.months < 24) === (last.months < 24));
+}
+
+function droppedBand(first, last, key) {
+  if (!comparable(first, last, key)) return false;
+  const prior = first[key + 'Pct'];
+  const current = last[key + 'Pct'];
+  if (prior.position === null || current.position === null) return false;
+  const start = prior.tail === 1 ? Infinity : prior.position;
+  const end = current.tail === -1 ? -Infinity : current.position;
+  if (prior.tail && prior.tail === current.tail) return false;
+  return [3, 10, 25, 50, 75, 90].some(p => (start > p && end <= p) || (start === p && end < p));
+}
+
+function trendFor(points, key) {
+  const falls = [];
+  for (let i = 1; i < points.length; i++) {
+    if (droppedBand(points[i - 1], points[i], key)) falls.push([points[i - 1], points[i]]);
+  }
+  if (points.length > 2 && comparable(points[0], points.at(-1), key) &&
+      droppedBand(points[0], points.at(-1), key) && !falls.some(pair => pair[1] === points.at(-1))) {
+    falls.push([points[0], points.at(-1)]);
+  }
+  return falls.map(([first, last]) =>
+    first.date + ' 至 ' + last.date + '：' + first[key + 'Pct'].label + ' → ' + last[key + 'Pct'].label);
+}
+
 function assessment(sex, months, height, weight) {
   const prefix = sex === 'm' ? 'male' : 'female';
   const bmi = weight / (height / 100) ** 2;
   if (months < 84) {
-    const weights = ageRow(D[prefix + '_w'], months);
-    const heights = ageRow(D[prefix + '_h'], months);
     const bmis = ageRow(D[prefix + '_bmi'], months);
     const bmiLow = bmi < bmis[0];
     return {
-      bmi, bmiLow, mildThin: false, lowWeight: weight < weights[0], lowHeight: height < heights[0],
+      bmi, bmiLow, mildThin: false,
       bmiLabel: bmiLow ? '年龄别 BMI 低于 P3' : '年龄别 BMI ' + percentileBand(bmi, bmis, D.p7),
-      weightLabel: percentileBand(weight, weights, D.p7),
-      heightLabel: percentileBand(height, heights, D.p7),
-      weightNote: '按 WS/T 423—2022 表列年龄档比较。',
-      heightNote: '按年龄别身长/身高参考值比较。',
+      weightNote: '同龄同性别参考 · WS/T 423—2022。',
+      heightNote: '同龄同性别参考 · WS/T 423—2022。',
       standard: 'WS/T 423—2022'
     };
   }
@@ -244,12 +317,11 @@ function assessment(sex, months, height, weight) {
   const bmiLow = roundedBmi <= severe;
   const mildThin = !bmiLow && roundedBmi <= mild;
   return {
-    bmi, bmiLow, mildThin, lowWeight: false, lowHeight: heightIndex === 0,
+    bmi, bmiLow, mildThin, lowHeight: heightIndex === 0,
     bmiLabel: bmiLow ? '达到中重度消瘦筛查界值' : mildThin ? '达到轻度消瘦筛查界值' : '未达到学龄儿童消瘦筛查界值',
-    weightLabel: months <= 120 ? percentileBand(weight, D[prefix + '_w_7_10'][months], D.pwho) : '暂无适龄参考值',
-    heightLabel: ['下等', '中下等', '中等', '中上等', '上等'][heightIndex],
+    heightGrade: ['下等', '中下等', '中等', '中上等', '上等'][heightIndex],
     weightNote: months <= 120 ? 'WHO 2007 年龄别体重参考。消瘦筛查使用 BMI。' : 'WHO 年龄别体重参考表到 120 月龄。此处仍显示 BMI 和身高等级。',
-    heightNote: '按 WS/T 612—2018 周岁组评价。',
+    heightNote: 'WHO 2007 年龄别身高百分位。',
     standard: 'WS/T 456—2014 · WS/T 612—2018'
   };
 }
@@ -312,45 +384,60 @@ function drawChart(id, key, color) {
   const context = canvas.getContext('2d');
   if (!context) return;
   context.scale(scale, scale);
-  const readings = chartPoints.map(p => p[key]);
-  const lowest = Math.min(...readings);
-  const highest = Math.max(...readings);
-  const padding = Math.max(key === 'weight' ? 0.5 : 1, (highest - lowest) * 0.2);
-  const min = Math.floor((lowest - padding) * 10) / 10;
-  const max = Math.ceil((highest + padding) * 10) / 10;
-  const left = 44, right = width - 14, top = 12, bottom = height - 26;
+  const left = 39, right = width - 12, top = 9, bottom = height - 27;
+  const yFor = p => bottom - p * (bottom - top) / 100;
   const dates = chartPoints.map(p => Date.parse(p.date));
   const first = dates[0], last = dates.at(-1);
-  context.font = '12px system-ui, sans-serif';
+  const xFor = i => left + (dates[i] - first) / (last - first) * (right - left);
+  context.font = '11px system-ui, sans-serif';
   context.textAlign = 'right';
   context.textBaseline = 'middle';
-  for (const fraction of [0, .5, 1]) {
-    const y = bottom - fraction * (bottom - top);
-    context.strokeStyle = '#d5e2e6';
+
+  // The lower three bands are the follow-up thresholds shown in the result.
+  context.fillStyle = '#fff6e4';
+  context.fillRect(left, yFor(25), right - left, yFor(10) - yFor(25));
+  context.fillStyle = '#fcebdc';
+  context.fillRect(left, yFor(10), right - left, yFor(3) - yFor(10));
+  context.fillStyle = '#f9dfe0';
+  context.fillRect(left, yFor(3), right - left, yFor(0) - yFor(3));
+  for (const p of [3, 10, 25, 50, 75, 100]) {
+    const y = yFor(p);
+    context.strokeStyle = p <= 25 ? '#c59174' : '#cddfe2';
     context.lineWidth = 1;
     context.beginPath();
     context.moveTo(left, y);
     context.lineTo(right, y);
     context.stroke();
-    context.fillStyle = '#485f65';
-    context.fillText((min + fraction * (max - min)).toFixed(1), left - 6, y);
+    context.fillStyle = '#435b61';
+    context.fillText('P' + p, left - 5, y);
   }
 
-  const coordinates = readings.map((reading, i) => [
-    left + (dates[i] - first) / (last - first) * (right - left),
-    bottom - (reading - min) / (max - min) * (bottom - top)
-  ]);
-  context.strokeStyle = color;
-  context.lineWidth = 2.5;
-  context.beginPath();
-  coordinates.forEach(([x,y], i) => i === 0 ? context.moveTo(x,y) : context.lineTo(x,y));
-  context.stroke();
-  context.fillStyle = color;
-  for (const [x,y] of coordinates) {
+  const readings = chartPoints.map(point => point[key + 'Pct']);
+  for (let i = 1; i < readings.length; i++) {
+    const previous = readings[i - 1];
+    const current = readings[i];
+    if (previous.position === null || current.position === null || !comparable(chartPoints[i - 1], chartPoints[i], key)) continue;
+    const fall = droppedBand(chartPoints[i - 1], chartPoints[i], key);
+    context.strokeStyle = fall ? '#ad3c25' : color;
+    context.lineWidth = 2.5;
     context.beginPath();
-    context.arc(x,y,4,0,Math.PI * 2);
-    context.fill();
+    context.moveTo(xFor(i - 1), yFor(previous.position));
+    context.lineTo(xFor(i), yFor(current.position));
+    context.stroke();
   }
+  readings.forEach((reading, i) => {
+    if (reading.position === null) return;
+    const x = xFor(i);
+    const y = yFor(reading.position);
+    context.fillStyle = reading.tier ? '#ad3c25' : color;
+    context.beginPath();
+    context.arc(x, y, 4.5, 0, Math.PI * 2);
+    context.fill();
+    if (reading.tail) {
+      context.textAlign = i === readings.length - 1 ? 'right' : 'left';
+      context.fillText(reading.tail < 0 ? '↓' : '↑', x + (i === readings.length - 1 ? -7 : 7), y);
+    }
+  });
   context.fillStyle = '#485f65';
   context.textAlign = 'left';
   context.fillText(chartPoints[0].date, left, height - 8);
@@ -364,26 +451,73 @@ function redrawCharts() {
   drawChart('weightChart', 'weight', '#965019');
 }
 
-function renderHistory(points) {
+function renderHistory(points, trends) {
   chartPoints = points;
   field('growthHistory').hidden = points.length < 2;
   const list = field('growthRows');
   list.replaceChildren();
   if (points.length < 2) return;
-  const [first, last] = [points[0], points.at(-1)];
-  const change = (from, to, unit) => {
-    const difference = Math.round((to - from) * 10) / 10;
-    return (difference > 0 ? '+' : '') + difference.toFixed(1) + ' ' + unit;
-  };
-  show('growthSummary', points.length + ' 次实测 · 首次到本次：身长/身高 ' +
-    change(first.height, last.height, 'cm') + '，体重 ' + change(first.weight, last.weight, 'kg'));
+  show('growthSummary', points.length + ' 次实测 · 百分位表示在同龄同性别孩子中的相对位置。');
+  for (const [key, id] of [['height', 'heightTrend'], ['weight', 'weightPercentileTrend']]) {
+    const falls = trends[key];
+    const missing = points.some(point => point[key + 'Pct'].position === null);
+    const hasBreak = points.slice(1).some((point, i) => !comparable(points[i], point, key));
+    field(id).classList.toggle('attention', falls.length > 0);
+    show(id, falls.length ? '留意下移 · ' + falls.join('；') :
+      missing ? '部分日期暂无适龄参考，图上保留空位。' :
+        hasBreak ? '部分测量跨参考标准或测量方式，请分段看。' : '已填的可比测量未见跨线下移。');
+  }
   for (const point of points) {
     const row = list.insertRow();
-    for (const item of [point.date, point.height.toFixed(1), point.weight.toFixed(1)]) {
-      row.insertCell().textContent = item;
+    for (const [label, detail] of [
+      [point.date, ageText(point.months)],
+      [point.heightPct.label, point.height.toFixed(1) + ' cm · ' + point.heightPct.source],
+      [point.weightPct.label, point.weight.toFixed(1) + ' kg · ' + point.weightPct.source]
+    ]) {
+      const cell = row.insertCell();
+      cell.textContent = label;
+      const note = document.createElement('small');
+      note.textContent = detail;
+      cell.append(note);
     }
   }
   redrawCharts();
+}
+
+function percentileTierLabel(tier) {
+  return ({3:'低于 P3', 10:'P3 至低于 P10', 25:'P10 至低于 P25'})[tier] || '';
+}
+
+function buildNutritionAdvice(tier, {bleeding, allergy, feedingDifficulty, ongoingGI, possibleNutritionNeed}) {
+  if (bleeding || feedingDifficulty) return {
+    assessment: '请先就医评估症状及进食安全，再由医生判断是否需要全营养配方。',
+    food: '带上既往测量和近一日的进食记录。若存在吞咽困难，先请医生确认适合的食物质地。'
+  };
+  const advice = {
+    3: {
+      assessment: '优先安排儿科或临床营养评估。请医生核对测量、进食和生长速度。',
+      food: '带上体检记录，并记下孩子一天的正餐、加餐和奶量。就诊前可维持已耐受的饮食，正餐安排主食和蛋、鱼肉或豆制品。'
+    },
+    10: {
+      assessment: '建议安排儿保或儿科复测并评估饮食。若持续吃不够、体重增长受限，或有影响消化吸收的疾病，请医生判断是否需在饮食调整之外加入全营养配方。',
+      food: '先选一顿原本吃得少的正餐，在孩子能吃下的量里加入一种已经耐受的鸡蛋、鱼肉或豆腐，并记录实际吃了多少。'
+    },
+    25: {
+      assessment: '关注同龄位置和近期走势。先调整饮食并约定复测；若百分位继续下降，或改善饮食后仍吃不够，再请医生评估是否需要额外营养支持。',
+      food: '先从每天一次加餐做起，例如把平时吃的饼干换成原味酸奶或蒸蛋（已耐受、质地适龄），安排在两餐之间。'
+    },
+    0: {
+      assessment: possibleNutritionNeed ? '有进食、体重或生长趋势需要核对。请带饮食和测量记录就医，确认膳食能否满足需要后，再讨论是否需要全营养配方。' :
+        '保持多样饮食并定期复测。若随后出现持续吃不够、体重下降或百分位下移，请带记录做营养评估。',
+      food: '今天选一顿，在主食旁加上孩子已耐受的蛋、鱼肉或豆制品，再配蔬菜。'
+    }
+  }[tier];
+  if (allergy) return {
+    assessment: '已知或疑似奶类过敏时，请先让医生核对过敏史，再评估营养缺口与适合的配方。',
+    food: '记录已耐受的食物及引起反应的食物，带给医生核对。'
+  };
+  if (ongoingGI) advice.assessment = '反复胃肠症状需要先核对病因和耐受。' + advice.assessment;
+  return advice;
 }
 
 function displayMilkAdvice(months, milk, { allergy, bleeding, needsReview }) {
@@ -449,7 +583,24 @@ function updateResult(event) {
   }
   field('formError').hidden = true;
   const sex = value('sex');
+  const birth = value('dob');
+  const points = m.points.map(point => {
+    const months = completedMonths(birth, point.date);
+    return { ...point, months,
+      heightPct: percentilePoint(sex, months, 'height', point.height),
+      weightPct: percentilePoint(sex, months, 'weight', point.weight)
+    };
+  });
+  const current = points.at(-1);
   const a = assessment(sex, m.months, m.height, m.weight);
+  const trends = { height: trendFor(points, 'height'), weight: trendFor(points, 'weight') };
+  const downward = trends.height.length > 0 || trends.weight.length > 0;
+  const lowMetrics = Object.keys(metricLabels).filter(key => current[key + 'Pct'].tier > 0);
+  const tier = lowMetrics.length ? Math.min(...lowMetrics.map(key => current[key + 'Pct'].tier)) : 0;
+  const percentileSignals = lowMetrics.map(key =>
+    metricLabels[key] + ' ' + percentileTierLabel(current[key + 'Pct'].tier) + '（' + current[key + 'Pct'].label + '）');
+  const trendSignals = Object.keys(metricLabels).flatMap(key =>
+    trends[key].map(description => metricLabels[key] + '百分位下移，' + description));
   const selected = symptoms.filter(input => input.checked).map(input => input.value);
   const historyWeightDown = m.points.length > 1 && m.weight < m.points.at(-2).weight;
   const reportedTrend = value('weightTrend');
@@ -460,13 +611,14 @@ function updateResult(event) {
   const ongoingGI = selected.some(s => ['持续或反复腹泻', '反复呕吐', '持续/反复腹痛'].includes(s));
   const chronic = selected.includes('有慢性基础疾病');
 
-  const priority = bleeding || feedingDifficulty || reportedTrend === 'loss' || a.bmiLow;
-  const possibleNutritionNeed = a.bmiLow || a.mildThin || a.lowWeight || lowIntake ||
+  const priority = bleeding || feedingDifficulty || reportedTrend === 'loss' || a.bmiLow || tier === 3;
+  const possibleNutritionNeed = a.bmiLow || a.mildThin || downward || lowIntake ||
     historyWeightDown || ['loss','flat'].includes(reportedTrend) || ongoingGI || chronic || feedingDifficulty;
-  const needsReview = priority || possibleNutritionNeed || a.lowHeight || allergy;
+  const needsReview = priority || possibleNutritionNeed || tier > 0 || a.lowHeight || allergy;
   const signals = [
-    a.lowWeight && '年龄别体重低于 P3',
-    a.lowHeight && '身长/身高位于标准低位',
+    ...percentileSignals,
+    ...trendSignals,
+    a.lowHeight && 'WS/T 612 身高等级为下等',
     (a.bmiLow || a.mildThin) && a.bmiLabel,
     lowIntake && '家长报告正餐摄入偏少',
     reportedTrend === 'loss' && '家长报告近 2–3 个月体重下降',
@@ -478,33 +630,47 @@ function updateResult(event) {
 
   show('age', ageText(m.months));
   show('std', a.standard);
-  show('wPct', a.weightLabel);
+  show('wPct', current.weightPct.label);
   show('wExplain', a.weightNote);
   show('bmi', a.bmi.toFixed(1));
   show('bmiExplain', a.bmiLabel);
-  show('hPct', a.heightLabel);
-  show('hExplain', a.heightNote);
-  field('weightBox').className = a.lowWeight ? 'core redb' : 'core';
+  show('hPct', current.heightPct.label);
+  show('hExplain', a.heightNote + (a.heightGrade ? ' WS/T 612 身高等级：' + a.heightGrade + '。' : ''));
+  field('weightBox').className = current.weightPct.tier === 3 ? 'core redb' : current.weightPct.tier ? 'core yellowb' : 'core';
   field('risk').className = 'alert ' + (priority ? 'red' : needsReview ? 'yellow' : 'blue');
   show('risk', bleeding ? '填报了便血或黑便，请尽快就医并向医生说明。' :
-    priority ? '建议优先就医评估。请把本次结果和既往测量记录交给医生。' :
+    priority ? '建议优先评估。请把本次结果和既往测量记录交给儿科医生。' :
+    tier === 10 ? '需要关注。建议安排复测和营养评估。' :
+    tier === 25 ? '值得留意。请看测量趋势和近期食量，安排复测。' :
+    downward ? '百分位有下移。请核对测量，并带曲线到儿保或儿科随访。' :
     needsReview ? '有值得核实的生长、进食或健康情况，可把摘要带给儿科医生。' :
     noSymptoms.checked ? '根据本次填报，暂未发现需要优先评估的信号。' :
     '已评估所填测量及饮食信息，症状与病史尚未确认。');
+  const flags = field('percentileFlags');
+  flags.replaceChildren(...[...percentileSignals, ...trendSignals].map(text => {
+    const line = document.createElement('p');
+    line.textContent = text;
+    return line;
+  }));
+  flags.hidden = !flags.childElementCount;
   show('doctorFlag', signals.length ? signals.join('、') + '。' :
     noSymptoms.checked ? '家长选择了“无”。结合后续测量和进食情况随访。' :
     '症状与病史未填写，请就诊时补充。');
   displayMilkAdvice(m.months, m.milk, { allergy, bleeding, needsReview });
-  show('nutritionSignal', bleeding ? '先由医生排查便血或黑便的原因，再评估是否需要营养支持。' :
-    allergy ? '请向医生说明已知或疑似牛奶蛋白过敏，再讨论适合的营养补充方式。' :
-    ongoingGI || feedingDifficulty ? '进食困难或反复消化道症状值得就医评估。请医生先判断原因与胃肠耐受，再讨论是否需要营养补充以及适合的配方类型。' :
-    possibleNutritionNeed ? '本次填报提示可进一步评估营养摄入。请带着测量和进食记录，问医生日常饮食能否满足需要，是否需要全营养配方。' :
-    '可先关注规律饮食和后续生长。若持续吃不够、体重下降或出现消化症状，再请医生评估营养需要。');
+  const nutrition = buildNutritionAdvice(priority ? 3 : a.mildThin ? Math.min(tier || 10, 10) : tier,
+    {bleeding, allergy, feedingDifficulty, ongoingGI, possibleNutritionNeed});
+  const formulaAdvice = bleeding || feedingDifficulty || allergy
+    ? '医生确认适用且日常饮食仍难以满足营养需要时，可请医生评估高能量密度全营养配方。'
+    : '若日常饮食调整后仍难以满足营养需要，可请医生评估高能量密度全营养配方。';
+  show('nutritionSignal', nutrition.assessment + (tier > 0 ? formulaAdvice : ''));
+  show('foodSignal', nutrition.food);
 
   const steps = [];
   if (priority || ongoingGI || chronic || allergy) {
     steps.push(bleeding ? ['尽快就医', '告诉医生大便颜色、什么时候出现，以及有无呕吐或腹痛。手头有相关记录可以带上。'] :
       ['先问医生', '把最困扰孩子的症状或近期体重变化告诉医生。已经确认或正在排查的过敏也一并说明。']);
+  } else if (tier > 0 || downward) {
+    steps.push(['从这一餐开始调整', nutrition.food]);
   } else if (value('milkBefore') === 'yes') {
     steps.push(['先调整一次喝奶时间', '如果孩子经常饭前喝奶后吃不下饭，可以试着把这次奶放到两餐之间，看看下一顿吃得怎样。']);
   } else if (lowIntake) {
@@ -515,7 +681,7 @@ function updateResult(event) {
 
   steps.push(ongoingGI || feedingDifficulty || bleeding ?
     ['记下症状和进食的关系', '用手机记一条：孩子吃了什么、何时不舒服、症状持续多久。就诊时给医生看。'] :
-    lowIntake || possibleNutritionNeed ?
+    lowIntake || possibleNutritionNeed || tier > 0 ?
       ['记录一顿的实际食量', '今天拍一次餐前和餐后照片，再记一下奶量。就诊时给医生看。'] :
       ['把下次测量记下来', '把今天的日期、身高和体重写进体检本。下次用相同的测量方法再记录。']);
 
@@ -527,11 +693,12 @@ function updateResult(event) {
   const symptomText = selected.length ? selected.join('、') : noSymptoms.checked ? '无上述情况' : '未填写';
   const trendText = field('weightTrend').selectedOptions[0].textContent;
   const mealText = field('mealPct').selectedOptions[0].textContent;
-  const historyText = m.points.slice(0,-1).map(p => p.date + ' ' + p.height.toFixed(1) + ' cm / ' +
-    p.weight.toFixed(1) + ' kg').join('、');
+  const historyText = points.slice(0,-1).map(p => p.date + '（' + ageText(p.months) + '） ' +
+    p.height.toFixed(1) + ' cm · ' + p.heightPct.label + ' / ' +
+    p.weight.toFixed(1) + ' kg · ' + p.weightPct.label).join('、');
   doctorSummary = (sex === 'm' ? '男童' : '女童') + '，' + ageText(m.months) + '。' +
-    '本次身长/身高 ' + m.height.toFixed(1) + ' cm（' + a.heightLabel + '），体重 ' + m.weight.toFixed(1) +
-    ' kg（' + a.weightLabel + '），BMI ' + a.bmi.toFixed(1) + ' kg/m²（' + a.bmiLabel + '）。\n' +
+    '本次身长/身高 ' + m.height.toFixed(1) + ' cm（' + current.heightPct.label + '），体重 ' + m.weight.toFixed(1) +
+    ' kg（' + current.weightPct.label + '），BMI ' + a.bmi.toFixed(1) + ' kg/m²（' + a.bmiLabel + '）。\n' +
     '家长填报：体重趋势 ' + trendText + '，每顿进食 ' + mealText + '，每日液态奶/配方奶 ' +
     (Number.isNaN(m.milk) ? '未填写' : m.milk + ' mL') + '，症状/病史 ' + symptomText + '，奶类过敏 ' +
     field('allergy').selectedOptions[0].textContent + '。' +
@@ -540,7 +707,7 @@ function updateResult(event) {
     (possibleNutritionNeed && !bleeding ? '\n请结合膳食、胃肠耐受和过敏史评估营养支持需要。' : '');
   show('doctor', doctorSummary);
   result.hidden = false;
-  renderHistory(m.points);
+  renderHistory(points, trends);
   result.scrollIntoView({behavior: 'smooth', block: 'start'});
 }
 
