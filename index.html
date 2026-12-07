@@ -125,6 +125,16 @@ details{margin-top:12px} summary{font-weight:800;cursor:pointer} .source{font-si
 <div id="actionList"></div>
 </div>
 
+<section class="section" aria-labelledby="milkAdviceHeading">
+<h2 id="milkAdviceHeading">每天喝多少奶？</h2>
+<div class="advice">
+<strong id="milkReference"></strong>
+<p class="small" id="milkReported"></p>
+<p id="milkAdvice"></p>
+<p class="small">这里是日常喂养的全天参考，奶类也可来自相当量的奶制品。特医配方如小佳膳、小佰太能，由医生或临床营养专业人员按实际需要定量，按说明冲调。</p>
+</div>
+</section>
+
 <section class="section" id="nutritionSupport">
 <h2>什么时候需要考虑营养配方？</h2>
 <div class="advice" id="nutritionSignal"></div>
@@ -152,6 +162,7 @@ details{margin-top:12px} summary{font-weight:800;cursor:pointer} .source{font-si
 <summary>专业依据与边界说明</summary>
 <div class="source">
 <p>1 至未满 7 岁使用 <a href="https://www.nhc.gov.cn/wjw/c100179/202211/5522cdcd113a4c3a89e0acf318818460/files/1733125082501_81468.pdf">WS/T 423—2022</a> 附录 A 原表。按已满月龄所在的表列年龄档比较，显示百分位区间。</p>
+<p>每日奶类参考量见 <a href="https://bch-syfy.cn/Html/News/Articles/7669.html">北京市顺义区妇幼保健院的婴幼儿喂养指南解读</a> 和 <a href="https://www.nhc.gov.cn/wjw/c100378/202301/7faed9993c9b45aea158c5335346f282/files/1732844467736_68919.pdf#page=7">国家卫生健康委《儿童青少年生长迟缓食养指南》</a>。</p>
 <p>7 岁起，消瘦界值使用 <a href="https://www.nhc.gov.cn/ewebeditor/uploadfile/2014/07/20140704142652587.pdf">WS/T 456—2014</a> 附录 B 半岁年龄组，身高等级使用 <a href="https://www.nhc.gov.cn/ewebeditor/uploadfile/2018/07/20180705095132166.pdf">WS/T 612—2018</a> 附录 A 周岁组。年龄别体重仅作 <a href="https://www.who.int/tools/growth-reference-data-for-5to19-years/indicators/weight-for-age-5to10-years">WHO 2007 参考</a>，覆盖至 120 月龄。</p>
 <p>饮食建议参照 <a href="https://www.nhc.gov.cn/sps/c100088/202301/f01895a06c5349ef999f25da833c166d/files/1732844467736_68919.pdf">儿童青少年生长迟缓食养指南</a>。特医食品使用参照 <a href="https://www.nhc.gov.cn/bgt/c100275cn/202611/e51b4299a4db450981b247ab5371a7ec/files/2026%E5%B9%B4%E5%9B%BD%E5%AE%B6%E5%8D%AB%E7%94%9F%E5%81%A5%E5%BA%B7%E5%A7%94%E5%91%98%E4%BC%9A%E5%85%AC%E6%8A%A5%E7%AC%AC8%E6%9C%9F.pdf#page=16">国家卫生健康委、市场监管总局指导意见</a>。</p>
 <p>所有填写内容和图表均在本机浏览器内处理。页面不上传或保存填报记录，只有主动点击复制才会将摘要写入剪贴板。</p>
@@ -375,6 +386,41 @@ function renderHistory(points) {
   redrawCharts();
 }
 
+function displayMilkAdvice(months, milk, { allergy, bleeding, needsReview }) {
+  const toddler = months < 24;
+  const preschool = months >= 24 && months < 72;
+  const lowerReference = toddler ? 500 : preschool ? 350 : 300;
+  const reference = toddler ? '1 岁至未满 2 岁：全天奶量约 500 mL（含母乳）' :
+    preschool ? '2–5 岁：全天奶及奶制品约相当于 350–500 mL 液态奶' :
+      '6–10 岁：全天奶及奶制品至少相当于 300 mL 液态奶';
+  const hasMilk = Number.isFinite(milk);
+  show('milkReference', '同龄儿童参考 · ' + reference);
+  show('milkReported', hasMilk ? '本次填写的液态奶或冲好的配方奶：' + milk + ' mL/天。' :
+    '本次未填写奶量。');
+
+  let advice;
+  if (bleeding) {
+    advice = '请尽快就医。奶类的品种和用量等医生评估后再调整。';
+  } else if (allergy) {
+    advice = '已知或疑似奶类过敏时，请先和医生确认孩子能吃哪种奶类或配方、每天用多少。';
+  } else if (needsReview) {
+    advice = '请把孩子平时喝的奶、吃的奶制品和正餐量一起告诉医生，由医生结合生长情况和胃肠耐受判断是否需要加奶。';
+  } else if (toddler) {
+    advice = '仍在亲喂母乳可继续按需喂养。仅凭填写的瓶喂量无法判断还要补多少，可结合辅食和生长情况，请儿保医生一起评估。';
+  } else if (!hasMilk) {
+    advice = '可以先记一天实际喝了多少奶、吃了哪些奶制品，再和上面的全天参考量比较。';
+  } else if (milk < lowerReference) {
+    const difference = Math.round((lowerReference - milk) * 10) / 10;
+    advice = '如果这就是孩子全天的奶类来源，而且喝的是普通液态奶，距离参考下限约 ' + difference +
+      ' mL。可把奶安排在两餐之间，留意是否影响正餐。若还吃酸奶、奶酪或喝母乳，先把这些算进去。';
+  } else if (preschool && milk > 500) {
+    advice = '填写的液态量已超过本年龄段参考范围，可以先看看喝奶是否挤占正餐。已按医嘱使用配方的孩子，调整前请问医生。';
+  } else {
+    advice = '填写的液态量已达到本年龄段参考下限，可以维持规律饮食和原有奶量。已按医嘱使用配方的孩子，调整前请问医生。';
+  }
+  show('milkAdvice', advice);
+}
+
 function displayActions(steps) {
   const list = field('actionList');
   list.replaceChildren(...steps.map(([title, description], i) => {
@@ -448,6 +494,7 @@ function updateResult(event) {
   show('doctorFlag', signals.length ? signals.join('、') + '。' :
     noSymptoms.checked ? '家长选择了“无”。结合后续测量和进食情况随访。' :
     '症状与病史未填写，请就诊时补充。');
+  displayMilkAdvice(m.months, m.milk, { allergy, bleeding, needsReview });
   show('nutritionSignal', bleeding ? '先由医生排查便血或黑便的原因，再评估是否需要营养支持。' :
     allergy ? '请向医生说明已知或疑似牛奶蛋白过敏，再讨论适合的营养补充方式。' :
     ongoingGI || feedingDifficulty ? '进食困难或反复消化道症状值得就医评估。请医生先判断原因与胃肠耐受，再讨论是否需要营养补充以及适合的配方类型。' :
